@@ -71,14 +71,20 @@ export async function prepararContrato(id: string, dron: boolean): Promise<Resul
       !(p.deposito && p.deposito > 0) && "depósito",
     ].filter(Boolean);
     if (faltan.length) throw new Error(`Falta: ${faltan.join(", ")}.`);
-    if (p.deposito! > p.subtotal) throw new Error("El depósito es mayor que el costo de los paquetes.");
+    if (p.deposito! > p.subtotal) throw new Error("El depósito es mayor que el costo del servicio.");
     const h = await headers();
     const base = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
     const no = await tgs.crearContrato({
       ...montos(p),
       fecha_evento: p.fecha!,
       ...(p.venue ? { venue: p.venue } : {}),
-      servicios: p.servicios.map((s) => ({ nombre: s.nombre, precio: s.precio, ...(s.descripcion?.trim() ? { descripcion: s.descripcion.trim() } : {}) })),
+      servicios: [
+        ...p.servicios.map((s) => ({ nombre: s.nombre, precio: s.precio, ...(s.descripcion?.trim() ? { descripcion: s.descripcion.trim() } : {}) })),
+        // Horas extra de video del cliente: una línea más, con horas × precio por hora
+        ...(p.montoHorasVideo > 0
+          ? [{ nombre: `Extra hours – Video (${p.horasVideo} h × $${p.precioHoraVideo}/h)`, precio: p.montoHorasVideo }]
+          : []),
+      ],
       resumen: { opciones: p.resumenOpciones, ...(p.resumenTexto.trim() ? { texto: p.resumenTexto.trim() } : {}) },
       dron,
       autofirma: false,

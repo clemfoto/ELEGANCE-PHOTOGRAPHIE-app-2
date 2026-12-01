@@ -2183,6 +2183,11 @@ textarea.input {
   gap: 10px;
   margin-top: 8px;
 }
+.horas-video-fila {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
 .totales-planner {
   background: #fbebd9;
 }
