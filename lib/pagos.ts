@@ -36,7 +36,12 @@ export type Pagos = {
   balanceIva: boolean;
   balanceExtra: number | null;
   depositoPagadoEn: string | null;
-  /** Costo de los paquetes, sin impuestos. */
+  /** Horas extra de video que pidió el cliente y su precio por hora (sin impuestos). */
+  horasVideo: number | null;
+  precioHoraVideo: number | null;
+  /** Horas × precio por hora (ya incluido en el subtotal). */
+  montoHorasVideo: number;
+  /** Costo de los paquetes y las horas extra de video, sin impuestos. */
   subtotal: number;
   pagoDeposito: Pago;
   pagoBalance: Pago;
@@ -76,6 +81,9 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
     resumen_opciones: string[];
     planner_nombre: string | null;
     planner_comision: number | null;
+    horas_extra_video: number | null;
+    precio_hora_video: number | null;
+    horas_video_monto: number;
     subtotal: number;
     t_deposito: number;
     t_deposito_iva: number;
@@ -92,6 +100,7 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
     `select c.id, c.nombre, c.fecha_evento, c.venue, c.email, c.emails_extra, c.telefono, c.costo, c.deposito,
             c.deposito_iva, c.deposito_extra, c.balance_iva, c.balance_extra,
             c.deposito_pagado_en, c.tugirosuite_contrato_id, c.solicitud_especial, c.resumen_opciones, c.planner_nombre, c.planner_comision,
+            c.horas_extra_video, c.precio_hora_video, t.horas_video_monto,
             t.subtotal, t.deposito as t_deposito, t.deposito_iva as t_deposito_iva, t.deposito_extra as t_deposito_extra,
             t.deposito_total, t.balance_base, t.balance_iva as t_balance_iva, t.balance_extra as t_balance_extra,
             t.balance, t.iva, t.extra, t.total
@@ -123,6 +132,9 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
     balanceIva: c.balance_iva,
     balanceExtra: c.balance_extra,
     depositoPagadoEn: c.deposito_pagado_en,
+    horasVideo: c.horas_extra_video,
+    precioHoraVideo: c.precio_hora_video,
+    montoHorasVideo: c.horas_video_monto,
     subtotal: c.subtotal,
     pagoDeposito: { base: c.t_deposito, iva: c.t_deposito_iva, extra: c.t_deposito_extra, total: c.deposito_total },
     pagoBalance: { base: c.balance_base, iva: c.t_balance_iva, extra: c.t_balance_extra, total: c.balance },
@@ -151,6 +163,9 @@ export type CambiosPagos = {
   telefono: string | null;
   resumenOpciones: string[];
   resumenTexto: string;
+  /** Horas extra de video (admite medias horas) y precio por hora, sin impuestos. */
+  horasVideo?: number | null;
+  precioHoraVideo?: number | null;
 };
 
 const lineas = (t: string | null | undefined) =>
@@ -168,6 +183,14 @@ const fraccion = (v: unknown) => {
   if (v == null || v === "") return null;
   const n = Math.round(Number(v) * 10000) / 10000;
   if (!isFinite(n) || n < 0 || n > 10) throw new Error("El porcentaje adicional no es válido.");
+  return n || null;
+};
+
+/** Horas extra de video: de 0 a 24, en medias horas. */
+const horas = (v: unknown) => {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  if (!isFinite(n) || n < 0 || n > 24 || Math.round(n * 2) !== n * 2) throw new Error("Las horas extra de video van de 0 a 24, en horas o medias horas.");
   return n || null;
 };
 
@@ -189,7 +212,8 @@ export async function guardarPagos(id: string, d: CambiosPagos): Promise<void> {
   }
   await sql(
     `update public.clientes set deposito = $2, email = $3, telefono = $4, resumen_opciones = $5, solicitud_especial = $6,
-            deposito_iva = $7, deposito_extra = $8, balance_iva = $9, balance_extra = $10, emails_extra = $11 where id = $1`,
+            deposito_iva = $7, deposito_extra = $8, balance_iva = $9, balance_extra = $10, emails_extra = $11,
+            horas_extra_video = $12, precio_hora_video = $13 where id = $1`,
     [
       id,
       monto(d.deposito),
@@ -202,6 +226,8 @@ export async function guardarPagos(id: string, d: CambiosPagos): Promise<void> {
       Boolean(d.balanceIva),
       fraccion(d.balanceExtra),
       extra,
+      horas(d.horasVideo),
+      monto(d.precioHoraVideo),
     ],
   );
 }

@@ -32,11 +32,15 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
   const [emailsExtra, setEmailsExtra] = useState<string[]>(p.emailsExtra);
   const [elegidas, setElegidas] = useState<string[]>(p.resumenOpciones);
   const [resumenTexto, setResumenTexto] = useState(p.resumenTexto);
+  const [horasVideo, setHorasVideo] = useState(aTexto(p.horasVideo));
+  const [precioHoraVideo, setPrecioHoraVideo] = useState(aTexto(p.precioHoraVideo));
   const [pendiente, empezar] = useTransition();
   const [mensaje, setMensaje] = useState<{ ok?: string; error?: string }>({});
 
   const valores = Object.values(precios).map(aNumero).filter((n): n is number => n != null && !isNaN(n));
-  const subtotal = redondear(valores.length ? valores.reduce((a, b) => a + b, 0) : (p.costoAnterior ?? 0));
+  const paquetes = redondear(valores.length ? valores.reduce((a, b) => a + b, 0) : (p.costoAnterior ?? 0));
+  const montoVideo = redondear((aNumero(horasVideo) || 0) * (aNumero(precioHoraVideo) || 0));
+  const subtotal = redondear(paquetes + (isNaN(montoVideo) ? 0 : montoVideo));
   const t = calcularPagos(
     subtotal,
     aNumero(deposito) ?? 0,
@@ -60,6 +64,8 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
         emailsExtra,
         resumenOpciones: elegidas,
         resumenTexto,
+        horasVideo: aNumero(horasVideo),
+        precioHoraVideo: aNumero(precioHoraVideo),
       });
       setMensaje(r.error ? { error: r.error } : { ok: "Guardado ✓" });
       router.refresh();
@@ -107,6 +113,38 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
         <p className="nota-chica">Sin precios por paquete todavía: se usa el costo que venía de Airtable ({dinero(p.costoAnterior)}).</p>
       )}
 
+      <fieldset className="campo horas-video">
+        <legend className="campo-label">🎥 Horas extra de video</legend>
+        <div className="horas-video-fila">
+          <label className="jornada-fila">
+            <span>Horas</span>
+            <input
+              className="input"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="24"
+              step="0.5"
+              placeholder="0"
+              value={horasVideo}
+              onChange={(e) => setHorasVideo(e.target.value)}
+            />
+          </label>
+          <label className="jornada-fila">
+            <span>Precio por hora</span>
+            <span className="input-grupo">
+              <span className="input-prefijo">$</span>
+              <input className="input" inputMode="decimal" placeholder="0" value={precioHoraVideo} onChange={(e) => setPrecioHoraVideo(e.target.value)} />
+            </span>
+          </label>
+        </div>
+        <span className="campo-ayuda">
+          {montoVideo > 0
+            ? `${aNumero(horasVideo)} h × ${dinero(aNumero(precioHoraVideo) ?? 0)} = ${dinero(montoVideo, 2)} (sin impuestos). Se suma al costo y va al contrato.`
+            : "Si el cliente agrega horas de video: se suman al costo y van al contrato."}
+        </span>
+      </fieldset>
+
       <fieldset className="campo">
         <legend className="campo-label">Resumen del servicio</legend>
         <span className="campo-ayuda">Va en el contrato, debajo de los paquetes.</span>
@@ -153,10 +191,27 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
       <Cargos titulo="balance" iva={balanceIva} setIva={setBalanceIva} extra={balanceExtra} setExtra={setBalanceExtra} />
 
       <dl className="totales">
-        <div>
-          <dt>Costo de paquetes (sin impuestos)</dt>
-          <dd>{dinero(subtotal, 2)}</dd>
-        </div>
+        {montoVideo > 0 ? (
+          <>
+            <div className="totales-sub">
+              <dt>Paquetes</dt>
+              <dd>{dinero(paquetes, 2)}</dd>
+            </div>
+            <div className="totales-sub">
+              <dt>+ Horas extra de video ({aNumero(horasVideo)} h)</dt>
+              <dd>{dinero(montoVideo, 2)}</dd>
+            </div>
+            <div>
+              <dt>Costo total del servicio (sin impuestos)</dt>
+              <dd>{dinero(subtotal, 2)}</dd>
+            </div>
+          </>
+        ) : (
+          <div>
+            <dt>Costo de paquetes (sin impuestos)</dt>
+            <dd>{dinero(subtotal, 2)}</dd>
+          </div>
+        )}
         <Detalle titulo="Depósito" pago={t.deposito} extra={depositoExtra} />
         <Detalle titulo="Balance" pago={t.balance} extra={balanceExtra} />
         {(t.iva > 0 || t.extra > 0) && (
@@ -173,7 +228,7 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
             <dd>− {dinero(p.plannerComision, 2)}</dd>
           </div>
           <div className="total">
-            <dt>Neto para Elegance (paquetes − comisión)</dt>
+            <dt>Neto para Elegance ({montoVideo > 0 ? "paquetes y horas" : "paquetes"} − comisión)</dt>
             <dd>{dinero(redondear(subtotal - p.plannerComision), 2)} USD</dd>
           </div>
         </dl>
@@ -183,7 +238,7 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
           ? "La comisión del planner es solo informativa: no cambia lo que paga el cliente. Se cambia con «Editar»."
           : "Wedding planner y su comisión: se agregan con «Editar»."}
       </span>
-      {t.balance.base < 0 && <p className="error">El depósito es mayor que el costo de los paquetes.</p>}
+      {t.balance.base < 0 && <p className="error">El depósito es mayor que el costo del servicio.</p>}
 
       <div className="campo">
         <label className="campo-label" htmlFor="email-cliente">Email del cliente</label>

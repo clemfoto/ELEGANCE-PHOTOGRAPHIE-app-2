@@ -4,6 +4,7 @@ import {
   actualizarRegistro,
   crearRegistro,
   getRegistrosSinCache,
+  sql,
   tagTabla,
   type AirRecord,
 } from "@/lib/datos";
@@ -94,6 +95,8 @@ async function textoAvisoCliente(
   const faltan = team.filter((id) => !confirmados.has(id)).length;
   // Eventos de varios días: cada día con su fecha y horario
   const dias = lineasFecha(fechaEvento, (await leerJornadas(r.id))?.jornadas, fecha).map(h);
+  // Horas extra de video (sin precio: el grupo lo ve todo el equipo)
+  const [extra] = await sql<{ horas: number | null }>("select horas_extra_video as horas from public.clientes where id = $1", [r.id]);
   const mensaje = [
     tipo === "nuevo"
       ? `🎬 <b>Nuevo cliente: ${h(nombreCliente(r))}</b>`
@@ -103,6 +106,7 @@ async function textoAvisoCliente(
     ...dias,
     `📍 ${h(texto(f[str(gCli.venue)]) || "Sin venue")}`,
     servicios(f[str(gCli.servicio)]) ? `📋 ${h(servicios(f[str(gCli.servicio)]))}` : "",
+    extra?.horas ? `🎥 Horas extra de video: ${extra.horas} h` : "",
     estados.length ? `🔵 ${h(estados.join(", "))}` : "",
     f[C.clienteSolicitudes] ? `📝 ${h(texto(f[C.clienteSolicitudes]))}` : "",
     `\n👥 <b>Team</b> (${team.length - faltan}/${team.length} confirmados)\n${lineaTeam}`,
