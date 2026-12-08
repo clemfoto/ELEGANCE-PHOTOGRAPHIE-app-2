@@ -29,6 +29,7 @@ TELEGRAM_ADMIN_CHAT_ID=      # grupo "Eventos Elegance": -5184336877
 TELEGRAM_VIDEOS_CHAT_ID=     # grupo "VIDEOS ELEGANCE": -1003944478257
 TUGIROSUITE_URL=https://tugirosuite.com
 TUGIROSUITE_API_KEY=         # tgs_… de la cuenta de Elegance en TuGiroSuite (secreta)
+MEJORAS_TUGIRO_TOKEN=        # mej_… token de esta app en la oficina de Tu Giro Digital (secreto)
 ```
 
 ### Cambios de estructura
@@ -88,6 +89,7 @@ Motor genérico: cualquier tabla de la base se muestra como lista de tarjetas, c
 - **Contabilidad** (solo administrador): total pendiente arriba y una tarjeta por cliente con total, depósito, pendiente y fecha de balance.
 - **Gastos** (solo administrador): lista con categoría, fecha, quién pagó y monto; botón destacado "Foto del ticket" que sube la imagen a Comprobante.
 - **Archivos** (`components/SubirArchivo.tsx`, `components/Adjuntos.tsx`): cada archivo tiene una ✕ para borrarlo (`DELETE /api/adjuntos`, borra la fila y el archivo del bucket). En cualquier campo de adjuntos se suben fotos (también HEIC), PDF, Word, Excel, PowerPoint, texto y zip, varios a la vez; hasta 5 MB por archivo (límite de las funciones de Netlify). Las fotos se reducen a JPEG antes de subir.
+- **Mejoras de la app** (Más, solo administrador): formulario MEJORAS de Tu Giro Digital (`components/MejorasTuGiro.tsx`, script `https://oficina-tugiro.netlify.app/mejoras-widget.js`); las solicitudes de cambios a la app llegan a la oficina de Tu Giro. El token va en `MEJORAS_TUGIRO_TOKEN`, nunca en el código.
 - **Equipo** (solo administrador): personas, rol y número de eventos. La ficha oculta los enlaces inversos y el Telegram Chat ID (`ocultar` en la configuración de Equipo).
 
 - **Inicio** (`/inicio`): "Lo que necesita decisión": entregas "En revisión" (visto bueno → "Aprobada"), gastos por encima de `DECISIONES.limiteGasto` (los aprueba un socio distinto de quien pagó), pagos vencidos (saldo de Contabilidad con fecha de balance pasada hace más de 7 días), clientes próximos sin team y fechas duplicadas. Más "Tus próximos eventos" y "Tus tareas".
