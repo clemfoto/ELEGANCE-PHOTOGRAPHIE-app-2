@@ -64,6 +64,11 @@ export default async function Mas() {
             <span>Documentos enviados</span>
             <span className="flecha" aria-hidden>›</span>
           </Link>
+          <Link href="/mas/mejoras" className="menu-item">
+            <span aria-hidden>🛠️</span>
+            <span>Mejoras de la app</span>
+            <span className="flecha" aria-hidden>›</span>
+          </Link>
         </div>
       )}
 
