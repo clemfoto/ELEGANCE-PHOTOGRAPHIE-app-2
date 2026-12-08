@@ -248,6 +248,11 @@ export const GALERIAS: Record<string, Galeria> = {
     pendiente: "Monto Pendiente",
     fechaBalance: "Fecha Balance",
     fechaDeposito: "Fecha Depósito",
+    // Campos de Clientes para los clientes con precio que aún no tienen fila de Contabilidad
+    clienteTotal: "Costo total",
+    clienteDeposito: "Depósito",
+    clienteBalance: "Balance",
+    clienteDepositoPagado: "Depósito pagado",
   },
   [TABLAS.gastos]: {
     vista: "gastos",

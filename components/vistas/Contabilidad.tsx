@@ -1,29 +1,75 @@
 import Link from "next/link";
-import type { AirRecord } from "@/lib/datos";
+import { getRegistros, type AirRecord } from "@/lib/datos";
 import { cfg, type Contexto } from "@/lib/contexto";
 import { campoPrincipal, rutaTabla, textoPrincipal } from "@/lib/esquema";
 import { fecha, moneda } from "@/lib/formato";
 import { aNumero, suma, val } from "@/lib/lista";
-import { TABLAS } from "@/config/galerias";
+import { GALERIAS, TABLAS } from "@/config/galerias";
 
-export default function Contabilidad({ ctx, regs }: { ctx: Contexto; regs: AirRecord[] }) {
+type Extra = { id: string; nombre: string; total: number; deposito: number; pendiente: number };
+
+export default async function Contabilidad({ ctx, regs }: { ctx: Contexto; regs: AirRecord[] }) {
   const principal = campoPrincipal(ctx.t);
   const fTotal = cfg(ctx, "total");
   const fDep = cfg(ctx, "deposito");
   const fPend = cfg(ctx, "pendiente");
-  const pendiente = suma(regs, fPend);
+  // Clientes con precio que todavía no tienen fila en Contabilidad
+  const n = (clave: string) => String(ctx.g[clave] ?? "");
+  const enlazados = new Set<string>();
+  for (const r of await getRegistros(ctx.t.id)) for (const id of (r.fields["Cliente"] as string[] | undefined) ?? []) enlazados.add(id);
+  const extras: Extra[] = (await getRegistros(TABLAS.clientes))
+    .filter((c) => !enlazados.has(c.id) && aNumero(c.fields[n("clienteTotal")]) > 0)
+    .map((c) => {
+      const total = aNumero(c.fields[n("clienteTotal")]);
+      return {
+        id: c.id,
+        nombre: ctx.enlaces.nombres[TABLAS.clientes]?.get(c.id) || textoPrincipal(c.fields[String(GALERIAS[TABLAS.clientes].nombre)]) || "Sin nombre",
+        total,
+        deposito: aNumero(c.fields[n("clienteDeposito")]),
+        pendiente: c.fields[n("clienteDepositoPagado")] ? aNumero(c.fields[n("clienteBalance")]) : total,
+      };
+    });
+  const rutaClientes = ctx.enlaces.rutas[TABLAS.clientes];
+  const pendiente = suma(regs, fPend) + extras.reduce((s, e) => s + e.pendiente, 0);
+  const conSaldo = regs.filter((r) => aNumero(val(r, fPend)) > 0).length + extras.filter((e) => e.pendiente > 0).length;
+  const cobrado = suma(regs, fDep) + extras.reduce((s, e) => s + e.deposito, 0);
+  const tarjetas = [
+    ...regs.map((r) => ({ p: aNumero(val(r, fPend)), r, e: undefined as Extra | undefined })),
+    ...extras.map((e) => ({ p: e.pendiente, r: undefined, e })),
+  ].sort((a, b) => b.p - a.p);
   return (
     <>
       <div className="resumen">
         <span className="resumen-label">Total pendiente de cobro</span>
         <strong className="resumen-cifra">{moneda(pendiente, fPend) || "$0"}</strong>
         <span className="resumen-sub">
-          {regs.filter((r) => aNumero(val(r, fPend)) > 0).length} clientes con saldo · cobrado {moneda(suma(regs, fDep), fDep) || "$0"}
+          {conSaldo} clientes con saldo · cobrado {moneda(cobrado, fDep) || "$0"}
         </span>
       </div>
       <div className="rejilla">
-        {regs.map((r) => {
-          const p = aNumero(val(r, fPend));
+        {tarjetas.map(({ p, r, e }) => {
+          if (e)
+            return (
+              <Link key={e.id} href={`${rutaClientes ?? "/t/clientes"}/${e.id}`} className="tarjeta tarjeta-link">
+                <h3 className="tarjeta-titulo">{e.nombre}</h3>
+                <dl className="cifras">
+                  <div>
+                    <dt>Total</dt>
+                    <dd>{moneda(e.total, fTotal)}</dd>
+                  </div>
+                  <div>
+                    <dt>Depósito</dt>
+                    <dd>{moneda(e.deposito, fDep)}</dd>
+                  </div>
+                  <div>
+                    <dt>Pendiente</dt>
+                    <dd className={p > 0 ? "acento" : "ok"}>{moneda(p, fPend)}</dd>
+                  </div>
+                </dl>
+                <p className="tarjeta-meta">Sin registro de pagos</p>
+              </Link>
+            );
+          if (!r) return null;
           return (
             <Link key={r.id} href={`${rutaTabla(ctx.t)}/${r.id}`} className="tarjeta tarjeta-link">
               <h3 className="tarjeta-titulo">
