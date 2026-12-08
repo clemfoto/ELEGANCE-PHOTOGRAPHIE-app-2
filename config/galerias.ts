@@ -253,6 +253,10 @@ export const GALERIAS: Record<string, Galeria> = {
     clienteDeposito: "Depósito",
     clienteBalance: "Balance",
     clienteDepositoPagado: "Depósito pagado",
+    // Comisión del wedding planner (se muestra en cada tarjeta como monto y % sobre los paquetes)
+    clientePlanner: "Wedding planner",
+    clienteComision: "Comisión planner",
+    clienteSubtotal: "Costo de paquetes",
   },
   [TABLAS.gastos]: {
     vista: "gastos",

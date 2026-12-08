@@ -17,7 +17,28 @@ export default async function Contabilidad({ ctx, regs }: { ctx: Contexto; regs:
   const n = (clave: string) => String(ctx.g[clave] ?? "");
   const enlazados = new Set<string>();
   for (const r of await getRegistros(ctx.t.id)) for (const id of (r.fields["Cliente"] as string[] | undefined) ?? []) enlazados.add(id);
-  const extras: Extra[] = (await getRegistros(TABLAS.clientes))
+  const clientes = await getRegistros(TABLAS.clientes);
+  // Comisión del planner por cliente (solo informativa)
+  const planners = new Map(
+    clientes.map((c) => [
+      c.id,
+      {
+        nombre: textoPrincipal(c.fields[n("clientePlanner")]),
+        comision: aNumero(c.fields[n("clienteComision")]),
+        subtotal: aNumero(c.fields[n("clienteSubtotal")]),
+      },
+    ]),
+  );
+  const textoPlanner = (ids: string[]) => {
+    const ps = ids.map((id) => planners.get(id)).filter((p) => p && p.comision > 0) as { nombre: string; comision: number; subtotal: number }[];
+    const comision = ps.reduce((s, p) => s + p.comision, 0);
+    if (!(comision > 0)) return null;
+    const subtotal = ps.reduce((s, p) => s + p.subtotal, 0);
+    const nombres = [...new Set(ps.map((p) => p.nombre).filter(Boolean))].join(", ");
+    const pct = subtotal > 0 ? ` · ${(Math.round((comision / subtotal) * 1000) / 10).toLocaleString("es-MX")} %` : "";
+    return `Planner${nombres ? ` (${nombres})` : ""}: ${moneda(comision, fTotal)}${pct}`;
+  };
+  const extras: Extra[] = clientes
     .filter((c) => !enlazados.has(c.id) && aNumero(c.fields[n("clienteTotal")]) > 0)
     .map((c) => {
       const total = aNumero(c.fields[n("clienteTotal")]);
@@ -66,6 +87,7 @@ export default async function Contabilidad({ ctx, regs }: { ctx: Contexto; regs:
                     <dd className={p > 0 ? "acento" : "ok"}>{moneda(p, fPend)}</dd>
                   </div>
                 </dl>
+                {textoPlanner([e.id]) && <p className="tarjeta-meta">{textoPlanner([e.id])}</p>}
                 <p className="tarjeta-meta">Sin registro de pagos</p>
               </Link>
             );
@@ -91,6 +113,9 @@ export default async function Contabilidad({ ctx, regs }: { ctx: Contexto; regs:
                   <dd className={p > 0 ? "acento" : "ok"}>{moneda(p, fPend)}</dd>
                 </div>
               </dl>
+              {textoPlanner((r.fields["Cliente"] as string[] | undefined) ?? []) && (
+                <p className="tarjeta-meta">{textoPlanner((r.fields["Cliente"] as string[] | undefined) ?? [])}</p>
+              )}
               <p className="tarjeta-meta">
                 {val(r, cfg(ctx, "fechaBalance")) ? `Balance: ${fecha(val(r, cfg(ctx, "fechaBalance")))}` : "Sin fecha de balance"}
               </p>
