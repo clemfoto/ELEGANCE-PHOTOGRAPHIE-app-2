@@ -65,7 +65,8 @@ export default async function Lista({ params, searchParams }: Props) {
         )}
       </header>
 
-      {regs.length ? <Vista ctx={ctx} regs={regs} /> : <p className="vacio-lista">{q || f ? "No hay resultados." : "Todavía no hay registros."}</p>}
+      {/* Contabilidad también muestra los clientes con precio aunque la tabla aún no tenga filas */}
+      {regs.length || (ctx.g.vista === "contabilidad" && !q && !f) ? <Vista ctx={ctx} regs={regs} /> : <p className="vacio-lista">{q || f ? "No hay resultados." : "Todavía no hay registros."}</p>}
 
       <Link href={`${base}/nuevo`} className="fab" aria-label="Nuevo registro">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
