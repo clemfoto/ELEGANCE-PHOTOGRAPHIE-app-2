@@ -14,6 +14,9 @@ import { DECISIONES, GALERIAS, TABLAS } from "@/config/galerias";
 
 export const metadata: Metadata = { title: "Inicio" };
 
+// Saludos a medida según el primer nombre de quien tiene la sesión abierta.
+const SALUDOS_ESPECIALES: Record<string, string> = { Clem: "Clem & Diana" };
+
 const g = (tabla: string, clave: string) => String(GALERIAS[tabla]?.[clave] ?? "");
 const v = (r: AirRecord, tabla: string, clave: string) => r.fields[g(tabla, clave)];
 
@@ -41,13 +44,14 @@ export default async function Inicio() {
   const ruta = (tabla: string, id: string) => (enlaces.rutas[tabla] ? `${enlaces.rutas[tabla]}/${id}` : undefined);
   const nombreCliente = (r: AirRecord, campo: string) =>
     ((r.fields[campo] as string[] | undefined) ?? []).map((id) => clientes.get(id) ?? "").filter(Boolean).join(", ");
+  const primerNombre = u.nombre.split(" ")[0];
   const saludo = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${d.hoy}T12:00:00`));
 
   return (
     <>
       <header className="cabecera">
         <p className="muted inicio-fecha">{mayuscula(saludo)}</p>
-        <h1 className="titulo">Hola, {u.nombre.split(" ")[0]}</h1>
+        <h1 className="titulo">Hola, {SALUDOS_ESPECIALES[primerNombre] ?? primerNombre}</h1>
       </header>
 
       <section className="seccion">
