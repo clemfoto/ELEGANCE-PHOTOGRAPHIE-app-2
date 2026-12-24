@@ -32,6 +32,7 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
   const [emailsExtra, setEmailsExtra] = useState<string[]>(p.emailsExtra);
   const [elegidas, setElegidas] = useState<string[]>(p.resumenOpciones);
   const [resumenTexto, setResumenTexto] = useState(p.resumenTexto);
+  const [infoEquipo, setInfoEquipo] = useState(p.infoEquipo);
   const [horasVideo, setHorasVideo] = useState(aTexto(p.horasVideo));
   const [precioHoraVideo, setPrecioHoraVideo] = useState(aTexto(p.precioHoraVideo));
   const [pendiente, empezar] = useTransition();
@@ -64,6 +65,7 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
         emailsExtra,
         resumenOpciones: elegidas,
         resumenTexto,
+        infoEquipo,
         horasVideo: aNumero(horasVideo),
         precioHoraVideo: aNumero(precioHoraVideo),
       });
@@ -147,7 +149,7 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
 
       <fieldset className="campo">
         <legend className="campo-label">Resumen del servicio</legend>
-        <span className="campo-ayuda">Va en el contrato, debajo de los paquetes.</span>
+        <span className="campo-ayuda">Va en el contrato, debajo de los paquetes: las opciones como detalles del servicio y el texto como «Special requests».</span>
         {grupos.map((g) => (
           <div key={g.titulo} className="resumen-grupo">
             {grupos.length > 1 && <span className="resumen-titulo">{g.titulo}</span>}
@@ -166,10 +168,22 @@ export default function FormPagos({ p, bloqueado }: { p: Pagos; bloqueado: boole
           className="input"
           rows={3}
           value={resumenTexto}
-          placeholder="Detalle del servicio o solicitudes especiales"
+          placeholder="Solicitudes especiales del cliente (van en el contrato)"
           onChange={(e) => setResumenTexto(e.target.value)}
         />
       </fieldset>
+
+      <label className="campo">
+        <span className="campo-label">Información importante para el equipo</span>
+        <span className="campo-ayuda">No va en el contrato. Se manda al grupo de Telegram con el aviso del cliente.</span>
+        <textarea
+          className="input"
+          rows={4}
+          value={infoEquipo}
+          placeholder="Notas internas sobre la pareja: logística, familia, pagos al planner…"
+          onChange={(e) => setInfoEquipo(e.target.value)}
+        />
+      </label>
 
       <label className="campo">
         <span className="campo-label">Depósito (sin impuestos)</span>

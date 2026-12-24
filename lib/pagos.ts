@@ -55,6 +55,8 @@ export type Pagos = {
   /** Resumen del servicio: detalles elegidos de las opciones de sus servicios y texto libre. */
   resumenOpciones: string[];
   resumenTexto: string;
+  /** Información importante para el equipo: notas internas que van al grupo, no al contrato. */
+  infoEquipo: string;
   /** Wedding planner y su comisión (solo informativa: no cambia lo que paga el cliente). */
   plannerNombre: string;
   plannerComision: number | null;
@@ -78,6 +80,7 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
     deposito_pagado_en: string | null;
     tugirosuite_contrato_id: string | null;
     solicitud_especial: string | null;
+    info_equipo: string | null;
     resumen_opciones: string[];
     planner_nombre: string | null;
     planner_comision: number | null;
@@ -99,7 +102,7 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
   }>(
     `select c.id, c.nombre, c.fecha_evento, c.venue, c.email, c.emails_extra, c.telefono, c.costo, c.deposito,
             c.deposito_iva, c.deposito_extra, c.balance_iva, c.balance_extra,
-            c.deposito_pagado_en, c.tugirosuite_contrato_id, c.solicitud_especial, c.resumen_opciones, c.planner_nombre, c.planner_comision,
+            c.deposito_pagado_en, c.tugirosuite_contrato_id, c.solicitud_especial, c.info_equipo, c.resumen_opciones, c.planner_nombre, c.planner_comision,
             c.horas_extra_video, c.precio_hora_video, t.horas_video_monto,
             t.subtotal, t.deposito as t_deposito, t.deposito_iva as t_deposito_iva, t.deposito_extra as t_deposito_extra,
             t.deposito_total, t.balance_base, t.balance_iva as t_balance_iva, t.balance_extra as t_balance_extra,
@@ -145,6 +148,7 @@ export async function leerPagos(id: string): Promise<Pagos | null> {
     contrato: c.tugirosuite_contrato_id,
     resumenOpciones: c.resumen_opciones ?? [],
     resumenTexto: c.solicitud_especial ?? "",
+    infoEquipo: c.info_equipo ?? "",
     plannerNombre: c.planner_nombre ?? "",
     plannerComision: c.planner_comision,
   };
@@ -163,6 +167,8 @@ export type CambiosPagos = {
   telefono: string | null;
   resumenOpciones: string[];
   resumenTexto: string;
+  /** Información importante para el equipo (no va en el contrato). */
+  infoEquipo: string;
   /** Horas extra de video (admite medias horas) y precio por hora, sin impuestos. */
   horasVideo?: number | null;
   precioHoraVideo?: number | null;
@@ -213,7 +219,7 @@ export async function guardarPagos(id: string, d: CambiosPagos): Promise<void> {
   await sql(
     `update public.clientes set deposito = $2, email = $3, telefono = $4, resumen_opciones = $5, solicitud_especial = $6,
             deposito_iva = $7, deposito_extra = $8, balance_iva = $9, balance_extra = $10, emails_extra = $11,
-            horas_extra_video = $12, precio_hora_video = $13 where id = $1`,
+            horas_extra_video = $12, precio_hora_video = $13, info_equipo = $14 where id = $1`,
     [
       id,
       monto(d.deposito),
@@ -228,6 +234,7 @@ export async function guardarPagos(id: string, d: CambiosPagos): Promise<void> {
       extra,
       horas(d.horasVideo),
       monto(d.precioHoraVideo),
+      d.infoEquipo?.trim().slice(0, 4000) || null,
     ],
   );
 }

@@ -235,7 +235,8 @@ export const GALERIAS: Record<string, Galeria> = {
       fecha: ["fecha de evento", "fecha del evento"],
       venue: ["Venue", "Venue"],
       email: ["Email", "Email"],
-      notas: ["Notas de Lead", "solicitud especial"],
+      // Las notas del lead son internas: van a la información del equipo, no al contrato
+      notas: ["Notas de Lead", "Información importante para el equipo"],
       estadoCliente: ["ESTADO DEL CLIENTE", "TENTATIVO"],
       estadoLeadGanado: "Ganado",
     },
@@ -360,7 +361,10 @@ export const AUTOMATIZACIONES = {
     telegramChatId: "Telegram Chat ID",
     /** "@usuario" de Telegram: sirve para reconocer a la persona cuando confirma desde el grupo. */
     telegramUsuario: "Usuario Telegram",
+    /** Resumen del servicio: va en el contrato (Special requests) y en el aviso del grupo. */
     clienteSolicitudes: "solicitud especial",
+    /** Notas internas: solo en el aviso del grupo, nunca en el contrato. */
+    clienteInfoEquipo: "Información importante para el equipo",
     clienteNotificado: "Notificado",
     clienteInvitados: "Invitados Telegram",
     clienteConfirmados: "Confirmados",

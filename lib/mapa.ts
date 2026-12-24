@@ -83,6 +83,7 @@ export const MAPA: Record<string, MapaTabla> = {
       fldJbw2DTqm2vPLKR: c("fecha_evento", "fecha"),
       fldsxlbLW4Qpnztr2: c("venue"),
       fldPnRUSZKOqXtkFG: c("solicitud_especial"),
+      fldEPclienInfoEq1: c("info_equipo"),
       fld90ICzfbaFGSAlz: c("team_members_antiguo", "lista"),
       fldgsuUk3KfbitzPc: c("estado", "lista"),
       fldqePjDnPFiAs14s: c("notificado", "casilla"),

@@ -33,6 +33,8 @@ const invalidar = (...tablas: string[]) => {
 };
 
 const ids = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+// Telegram acepta hasta 4096 caracteres por mensaje: cada nota larga se recorta
+const recorta = (t: string, max = 1400) => (t.length > max ? `${t.slice(0, max).trimEnd()}…` : t);
 const str = (clave: unknown) => String(clave);
 
 export function sumarDias(iso: string, dias: number): string {
@@ -108,7 +110,8 @@ async function textoAvisoCliente(
     servicios(f[str(gCli.servicio)]) ? `📋 ${h(servicios(f[str(gCli.servicio)]))}` : "",
     extra?.horas ? `🎥 Horas extra de video: ${extra.horas} h` : "",
     estados.length ? `🔵 ${h(estados.join(", "))}` : "",
-    f[C.clienteSolicitudes] ? `📝 ${h(texto(f[C.clienteSolicitudes]))}` : "",
+    f[C.clienteSolicitudes] ? `📝 <b>Solicitudes especiales</b> (van en el contrato)\n${h(recorta(texto(f[C.clienteSolicitudes])))}` : "",
+    f[C.clienteInfoEquipo] ? `⚠️ <b>Información importante para el equipo</b>\n${h(recorta(texto(f[C.clienteInfoEquipo])))}` : "",
     `\n👥 <b>Team</b> (${team.length - faltan}/${team.length} confirmados)\n${lineaTeam}`,
     futuro && faltan ? `\nTeam: toca el botón para confirmar tu presencia.` : "",
     `\n<a href="${base}/t/clientes/${r.id}">Abrir en la app</a>`,
