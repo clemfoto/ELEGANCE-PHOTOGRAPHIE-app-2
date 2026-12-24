@@ -1944,6 +1944,11 @@ textarea.input {
   background: #e3eedf;
   color: #2f5226;
 }
+.chip-contrato.anulado {
+  background: #eceeef;
+  color: #687175;
+  text-decoration: line-through;
+}
 .docs-contrato {
   list-style: none;
   margin: 0 0 12px;

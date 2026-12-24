@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { descartarContrato, firmarContrato, prepararContrato, prepararInvoiceBalance, type Resultado } from "@/app/(app)/t/pagos";
 
 /**
- * Botones del contrato de TuGiroSuite: preparar (con o sin dron), descartar el borrador y firmar
- * cuando el cliente ya firmó. Qué documentos se mandan se elige en EnviarDocumentos.
+ * Botones del contrato de TuGiroSuite: preparar (con o sin dron), descartar el borrador, firmar
+ * cuando el cliente ya firmó y borrar uno ya enviado para generar otro (en TuGiroSuite queda
+ * anulado; lo enviado sigue en «Documentos enviados»). Qué documentos se mandan se elige en EnviarDocumentos.
  */
 export default function AccionesContrato({ id, modo }: { id: string; modo: "preparar" | "revisar" | "firmar" | "reenviar" | "enviado" }) {
   const router = useRouter();
@@ -40,10 +41,28 @@ export default function AccionesContrato({ id, modo }: { id: string; modo: "prep
     </button>
   );
 
+  // Contrato ya enviado: se borra para generar otro con los datos actuales
+  const borrarEnviado = (
+    <button
+      type="button"
+      className="btn btn-secundario btn-bloque btn-peligro"
+      disabled={pendiente}
+      onClick={() =>
+        correr(
+          () => descartarContrato(id),
+          "¿Borrar este contrato y su invoice para generar otros? Lo que ya se envió se queda en «Documentos enviados» como anulado y el cliente ya no podrá firmarlo.",
+        )
+      }
+    >
+      {pendiente ? "…" : "Borrar y volver a generar"}
+    </button>
+  );
+
   if (modo === "enviado") {
     return (
       <>
         {invoiceBalance}
+        {borrarEnviado}
         {error && <p className="error">{error}</p>}
       </>
     );
@@ -67,6 +86,7 @@ export default function AccionesContrato({ id, modo }: { id: string; modo: "prep
           {pendiente ? "Enviando…" : modo === "firmar" ? "Firmar y enviar" : "Reenviar documentos firmados"}
         </button>
         {invoiceBalance}
+        {borrarEnviado}
         {error && <p className="error">{error}</p>}
       </>
     );

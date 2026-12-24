@@ -78,13 +78,15 @@ export type Envio = {
   enviadoPor: string | null;
   destinatario: string | null;
   contratoNo: string | null;
+  /** Contrato vigente del cliente: si es otro, el de este envío se borró (anulado en TuGiroSuite). */
+  contratoActual: string | null;
   documentos: { id: string; titulo: string }[];
   asunto: string | null;
   mensaje: string | null;
   tipo: "enviar" | "firmar";
 };
 
-export async function registrarEnvio(e: Omit<Envio, "id" | "enviadoEn" | "cliente">): Promise<void> {
+export async function registrarEnvio(e: Omit<Envio, "id" | "enviadoEn" | "cliente" | "contratoActual">): Promise<void> {
   await sql(
     `insert into public.documentos_enviados (cliente_id, enviado_por, destinatario, contrato_no, documentos, asunto, mensaje, tipo)
      values ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -93,10 +95,19 @@ export async function registrarEnvio(e: Omit<Envio, "id" | "enviadoEn" | "client
 }
 
 /** Envíos de un cliente, o de todos (los más recientes primero). */
+/** true si a este cliente se le mandaron documentos de ese contrato (para abrir los PDF de uno ya borrado). */
+export async function contratoEnviado(clienteId: string, contratoNo: string): Promise<boolean> {
+  const r = await sql<{ ok: number }>(
+    "select 1 as ok from public.documentos_enviados where cliente_id = $1 and contrato_no = $2 limit 1",
+    [clienteId, contratoNo],
+  );
+  return r.length > 0;
+}
+
 export async function leerEnvios(clienteId?: string, limite = 200): Promise<Envio[]> {
   return sql<Envio>(
     `select e.id, e.cliente_id as "clienteId", c.nombre as cliente, to_json(e.enviado_en) #>> '{}' as "enviadoEn", e.enviado_por as "enviadoPor",
-            e.destinatario, e.contrato_no as "contratoNo", e.documentos, e.asunto, e.mensaje, e.tipo
+            e.destinatario, e.contrato_no as "contratoNo", c.tugirosuite_contrato_id as "contratoActual", e.documentos, e.asunto, e.mensaje, e.tipo
        from public.documentos_enviados e join public.clientes c on c.id = e.cliente_id
       where $1::text is null or e.cliente_id = $1
       order by e.enviado_en desc

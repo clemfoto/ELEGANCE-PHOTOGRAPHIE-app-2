@@ -15,6 +15,8 @@ export type DocumentoTGS = {
   estado: string;
   solo_lectura: boolean;
   firmado_cliente: string | null;
+  /** Fecha en que se anuló (contrato borrado después de enviarlo). */
+  anulado?: string | null;
 };
 export type PagoTGS = {
   base: number;
@@ -58,6 +60,7 @@ export const ESTADOS_CONTRATO: Record<string, string> = {
   firmado_en_parte: "Firmado en parte",
   falta_tu_firma: "Falta tu firma",
   completo: "Firmado",
+  anulado: "Anulado",
 };
 
 export const tugirosuiteListo = () => Boolean(process.env.TUGIROSUITE_API_KEY);
@@ -108,6 +111,7 @@ export async function firmarContrato(n: string, cc: string[] = []): Promise<void
   await api(`${no(n)}/countersign`, { method: "POST", body: JSON.stringify({ cc }) });
 }
 
+/** Borra el contrato: un borrador desaparece; uno ya enviado queda anulado (sus PDF se siguen viendo). */
 export async function descartarContrato(n: string): Promise<void> {
   await api(no(n), { method: "DELETE" });
 }

@@ -2,7 +2,8 @@
 import { useCallback, useState } from "react";
 import VisorPdf from "@/components/VisorPdf";
 
-export type DocLista = { id: string; titulo: string; nota: string };
+/** `no`: contrato anterior (borrado) al que pertenece el documento; sin él, el vigente. */
+export type DocLista = { id: string; titulo: string; nota: string; no?: string };
 
 /** Documentos del contrato: cada uno se abre dentro de la app y se cierra con la X. */
 export default function DocumentosContrato({ cliente, docs }: { cliente: string; docs: DocLista[] }) {
@@ -21,7 +22,7 @@ export default function DocumentosContrato({ cliente, docs }: { cliente: string;
         ))}
       </ul>
       {abierto && (
-        <VisorPdf url={`/api/contratos/${cliente}?doc=${encodeURIComponent(abierto.id)}`} titulo={abierto.titulo} onCerrar={cerrar} />
+        <VisorPdf url={`/api/contratos/${cliente}?doc=${encodeURIComponent(abierto.id)}${abierto.no ? `&no=${encodeURIComponent(abierto.no)}` : ""}`} titulo={abierto.titulo} onCerrar={cerrar} />
       )}
     </>
   );
