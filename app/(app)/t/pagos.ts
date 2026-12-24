@@ -168,7 +168,10 @@ export async function firmarContrato(id: string): Promise<Resultado> {
   });
 }
 
-/** Borra el contrato en TuGiroSuite (solo si aún no se envió) para preparar otro. */
+/**
+ * Borra el contrato en TuGiroSuite para preparar otro. Un borrador desaparece; uno ya enviado queda
+ * anulado allá (sus PDF se siguen viendo desde «Documentos enviados» y el cliente ya no puede firmarlo).
+ */
 export async function descartarContrato(id: string): Promise<Resultado> {
   await requireAdmin();
   return intentar("descartar", async () => {
